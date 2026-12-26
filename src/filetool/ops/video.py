@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 from filetool.core import formats
@@ -44,8 +45,12 @@ def _video_args(codec: str, quality: str, gpu: bool = False) -> list:
     if gpu:
         if codec not in ("h264", "h265"):
             raise FtError("그래픽카드 가속은 H.264와 H.265에서만 됩니다.")
-        encoder = {"h264": "h264_nvenc", "h265": "hevc_nvenc"}[codec]
-        args = ["-c:v", encoder, "-preset", "p5", "-rc", "vbr", "-cq", crf + 1, "-b:v", 0]
+        if sys.platform == "darwin":
+            encoder = {"h264": "h264_videotoolbox", "h265": "hevc_videotoolbox"}[codec]
+            args = ["-c:v", encoder, "-q:v", {"high": 65, "normal": 55, "small": 45}[quality]]
+        else:
+            encoder = {"h264": "h264_nvenc", "h265": "hevc_nvenc"}[codec]
+            args = ["-c:v", encoder, "-preset", "p5", "-rc", "vbr", "-cq", crf + 1, "-b:v", 0]
     elif codec == "h264":
         args = ["-c:v", "libx264", "-preset", "medium", "-crf", crf]
     elif codec == "h265":
@@ -197,7 +202,7 @@ def extract_audio(ctx: Context, src: Path, format: str, bitrate: int, start, end
         Param("quality", "choice", "화질", default="normal", choices=QUALITY),
         Param("height", "int", "세로 크기(px)", "예: 1080, 720. 비우면 그대로", min=64, max=4320),
         Param("fps", "int", "초당 프레임", "비우면 그대로", min=1, max=240),
-        Param("gpu", "bool", "그래픽카드로 빠르게", "NVIDIA 전용. 같은 화질이면 용량이 조금 커집니다", default=False),
+        Param("gpu", "bool", "그래픽카드로 빠르게", ("Mac의 영상 가속기" if sys.platform == "darwin" else "NVIDIA 전용") + ". 같은 화질이면 용량이 조금 커집니다", default=False),
     ],
 )
 def convert(ctx: Context, src: Path, format, codec: str, quality: str, height, fps, gpu: bool) -> None:

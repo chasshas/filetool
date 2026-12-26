@@ -16,7 +16,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 from filetool.core import config, formats
-from filetool.core.context import Context, natural_key
+from filetool.core.context import Context, natural_key, rename_exclusive
 from filetool.core.errors import FtError
 from filetool.core.formats import ext_of
 from filetool.core.process import find_tool, run_tool
@@ -68,6 +68,7 @@ def compress(ctx: Context, srcs: list[Path], format: str | None, password: str |
         done = 0
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as z:
             for path, name in entries:
+                name = unicodedata.normalize("NFC", name)  # 맥의 풀어쓴 한글 이름은 Windows에서 깨져 보인다
                 if path.is_dir():
                     z.mkdir(name)
                     continue
@@ -203,7 +204,7 @@ def _extract_7z(ctx: Context, src: Path, folder: Path, password: str | None) -> 
             raise FtError(f"폴더 밖에 쓰려는 압축 파일이라 풀지 않았습니다: {name}")
     _run_7z(ctx, [exe, "x", "-y", "-bsp1", "-bso0", "-sccUTF-8", f"-o{folder}", src], password)
     for path in list(folder.rglob("*")):
-        if path.is_symlink() or path.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        if path.is_symlink() or getattr(path.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
             path.unlink()
 
 
@@ -278,7 +279,7 @@ def _move_all(changes: list[tuple[Path, Path]]) -> None:
     done: list[tuple[Path, Path]] = []
 
     def move(a: Path, b: Path) -> None:
-        os.rename(a, b)
+        rename_exclusive(a, b)
         done.append((a, b))
 
     middle = [(s, s.with_name(f".filetool-{uuid.uuid4().hex}"), t) for s, t in changes]
@@ -300,10 +301,13 @@ def _move_all(changes: list[tuple[Path, Path]]) -> None:
 def undo_rename(ctx: Context, srcs: list[Path]) -> None:
     log = STATE / "renames.jsonl"
     records = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
-    latest = {r["to"].lower(): Path(r["from"]) for r in records}
+    def key(path) -> str:
+        return unicodedata.normalize("NFC", str(path)).lower()
+
+    latest = {key(r["to"]): Path(r["from"]) for r in records}
     changes = []
     for src in srcs:
-        old = latest.get(str(src).lower())
+        old = latest.get(key(src))
         if old is None:
             raise FtError(f"이 도구로 이름을 바꾼 기록이 없습니다: {src.name}")
         if old.exists() and str(old).lower() not in {str(s).lower() for s in srcs}:

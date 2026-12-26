@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 
 def ft(*args, encoding="utf-8", **kw):
@@ -16,7 +17,7 @@ def test_whole_command(make_pdf, tmp_path):
     done = ft("pdf", "merge", "p*.pdf", "-o", "합본.pdf", "--no-bookmarks", "--json", cwd=tmp_path)
     assert done.returncode == 0, done.stderr
     report = json.loads(done.stdout)
-    assert [i.rsplit("\\", 1)[-1] for i in report["results"][0]["inputs"]] == ["p1.pdf", "p2.pdf", "p10.pdf"]
+    assert [Path(i).name for i in report["results"][0]["inputs"]] == ["p1.pdf", "p2.pdf", "p10.pdf"]
     assert (tmp_path / "합본.pdf").exists()
     info = json.loads(ft("info", "합본.pdf", "--json", cwd=tmp_path).stdout)
     assert info[0]["pages"] == 3
