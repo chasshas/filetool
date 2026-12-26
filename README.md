@@ -1,6 +1,6 @@
 # 파일툴 (filetool)
 
-**English:** a local, offline-first toolbox for Windows that converts and edits HWP (Korean word processor), PDF, Office, image, video, audio and archive files. One engine serves a desktop window, a command line (`ft`) and an MCP server for AI assistants. Original files are not overwritten. The interface and messages are in Korean.
+**English:** a local, offline-first toolbox for Windows and macOS that converts and edits HWP (Korean word processor), PDF, Office, image, video, audio and archive files. One engine serves a desktop window, a command line (`ft`) and an MCP server for AI assistants. Original files are not overwritten. The interface and messages are in Korean.
 
 ```powershell
 git clone https://github.com/chasshas/filetool.git
@@ -8,7 +8,9 @@ cd filetool
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
-Needs Windows, Python 3.12+ and winget. The setup script creates a virtual environment, downloads rhwp, and installs FFmpeg and 7-Zip if they are missing. Office conversion also needs Microsoft Office. To change per-PC settings, run `.\ft config init` and edit `%USERPROFILE%\.filetool\config.toml`.
+On macOS run `./setup.sh` instead (needs Python 3.12+ and Homebrew), then use `./ft`. Office conversion on macOS drives the installed Microsoft Office through AppleScript.
+
+On Windows it needs Python 3.12+ and winget. The setup script creates a virtual environment, downloads rhwp, and installs FFmpeg and 7-Zip if they are missing. Office conversion also needs Microsoft Office. To change per-PC settings, run `.\ft config init` and edit `%USERPROFILE%\.filetool\config.toml`.
 
 ---
 
@@ -16,6 +18,20 @@ Needs Windows, Python 3.12+ and winget. The setup script creates a virtual envir
 화면(GUI), 명령줄(CLI), AI 연결(MCP)이 같은 엔진을 씁니다. 모든 처리는 이 PC 안에서만 하고, 원본은 덮어쓰지 않습니다.
 
 ## 설치
+
+### macOS
+
+Python 3.12 이상과 Homebrew가 필요합니다.
+
+```bash
+./setup.sh
+```
+
+화면은 `파일툴.command`를 두 번 누르고, 명령줄은 `./ft`를 씁니다. 아래 예시의 `.\ft`는 `./ft`로 바꿔 읽으세요. AI 연결은 `<이 폴더>/.venv/bin/python -m filetool mcp --allow ~/Documents`입니다.
+
+처음 오피스 문서를 바꿀 때 macOS가 권한을 물으면 허용하세요. 거절했다면 시스템 설정 > 개인정보 보호 및 보안 > 자동화에서 켭니다. 영상의 그래픽 가속은 VideoToolbox를 씁니다.
+
+### Windows
 
 Windows, Python 3.12 이상, winget이 필요합니다. `git clone`이나 ZIP으로 받은 뒤 PowerShell에서 이 폴더로 와서 실행합니다. 폴더를 다른 곳으로 옮긴 뒤에도 한 번 다시 실행하세요.
 

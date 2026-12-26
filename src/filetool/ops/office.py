@@ -14,6 +14,8 @@ from filetool.core.errors import FtError
 from filetool.core.formats import ext_of
 from filetool.core.registry import operation
 
+from . import office_mac
+
 _LOCK = threading.Lock()  # Office는 한 번에 한 문서씩 다룬다
 _WORD = ("docx", "doc", "rtf", "odt")
 _EXCEL = ("xlsx", "xls", "xlsm", "csv")
@@ -142,8 +144,6 @@ def _powerpoint(app, src: Path, out: Path) -> None:
     "office", "to-pdf", "오피스 → PDF", "Word·Excel·PowerPoint 문서를 PDF로 바꿉니다. 설치된 Office를 씁니다.", formats.OFFICE,
 )
 def to_pdf(ctx: Context, src: Path) -> None:
-    import pywintypes
-
     ext, out = ext_of(src), ctx.out(src, "", "pdf")
     with src.open("rb") as f:
         # 새 형식(docx 등)은 원래 ZIP인데, 암호를 걸면 다른 구조로 바뀐다.
@@ -155,6 +155,13 @@ def to_pdf(ctx: Context, src: Path) -> None:
         else (_powerpoint, "PowerPoint.Application", "powerpnt.exe")
     )
     ctx.progress(0.1, "Office에서 여는 중")
+    if sys.platform == "darwin":
+        kind = "word" if ext in _WORD else "excel" if ext in _EXCEL else "powerpoint"
+        with _LOCK:
+            office_mac.convert(ctx, src, out, kind)
+        return
+    import pywintypes
+
     with _LOCK, _com():
         try:
             with _app(ctx, name, exe) as app:
