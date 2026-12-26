@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>파일툴</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<aside>
+  <section class="files" aria-label="파일">
+    <header><h2>파일</h2><button id="clear" class="quiet" hidden>모두 빼기</button></header>
+    <div id="kinds" class="kinds"></div>
+    <ol id="files"></ol>
+    <button id="add" class="add">파일 추가</button>
+    <form id="path-form" hidden><input id="path-input" placeholder="파일 경로 붙여넣기" aria-label="파일 경로"><button>추가</button></form>
+  </section>
+  <section class="jobs" aria-label="작업">
+    <header><h2>작업</h2></header>
+    <ol id="jobs"></ol>
+  </section>
+</aside>
+<main id="main"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

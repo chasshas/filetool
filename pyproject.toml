@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "filetool"
+version = "0.1.0"
+description = "한글·PDF·이미지·영상·오디오·압축 파일을 한곳에서 다루는 개인용 도구 (CLI / GUI / MCP)"
+requires-python = ">=3.12"
+license = "AGPL-3.0-only"
+dependencies = [
+    "click>=8.1",
+    "pymupdf>=2.3",
+    "pillow>=12",
+    "pillow-heif>=1.1",
+    "mcp>=2.4,<3",
+    "pywebview>=6.2",
+    "pywin32>=310; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-xdist>=3"]
+
+[project.scripts]
+ft = "filetool.cli:main"
+
+[project.gui-scripts]
+ft-gui = "filetool.gui.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"filetool.gui" = ["web/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
