@@ -88,3 +88,21 @@ def test_reveal_uses_open(tmp_path, monkeypatch):
     app.open({"path": str(src)})
     app.close()
     assert calls == [["/usr/bin/open", "-R", str(src)], ["/usr/bin/open", str(src)]]
+
+
+def test_powerpoint_only_takes_files_without_macros(tmp_path):
+    from filetool.core.errors import FtError
+    from filetool.ops.office_mac import _check_no_macros
+
+    def deck(name, *entries):
+        with zipfile.ZipFile(tmp_path / name, "w") as z:
+            for entry in ("ppt/presentation.xml", *entries):
+                z.writestr(entry, "x")
+        return tmp_path / name
+
+    _check_no_macros(deck("ok.pptx"))
+    old = tmp_path / "old.ppt"
+    old.write_bytes(b"\xd0\xcf\x11\xe0")
+    for bad in (old, deck("m.pptx", "ppt/vbaProject.bin"), deck("s.ppsx")):
+        with pytest.raises(FtError, match="매크로"):
+            _check_no_macros(bad)

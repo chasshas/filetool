@@ -8,7 +8,7 @@ cd filetool
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
-On macOS run `./setup.sh` instead (needs Python 3.12+ and Homebrew), then use `./ft`. Office conversion on macOS drives the installed Microsoft Office through AppleScript.
+On macOS run `./setup.sh` instead (needs Python 3.12+ and Homebrew), then use `./ft`. Office conversion on macOS drives the installed Microsoft Office through AppleScript. There, PowerPoint files must be macro-free `.pptx`, and Excel asks once for access to `~/.filetool/office`.
 
 On Windows it needs Python 3.12+ and winget. The setup script creates a virtual environment, downloads rhwp, and installs FFmpeg and 7-Zip if they are missing. Office conversion also needs Microsoft Office. To change per-PC settings, run `.\ft config init` and edit `%USERPROFILE%\.filetool\config.toml`.
 
@@ -30,6 +30,10 @@ Python 3.12 이상과 Homebrew가 필요합니다.
 화면은 `파일툴.command`를 두 번 누르고, 명령줄은 `./ft`를 씁니다. 아래 예시의 `.\ft`는 `./ft`로 바꿔 읽으세요. AI 연결은 `<이 폴더>/.venv/bin/python -m filetool mcp --allow ~/Documents`입니다.
 
 처음 오피스 문서를 바꿀 때 macOS가 권한을 물으면 허용하세요. 거절했다면 시스템 설정 > 개인정보 보호 및 보안 > 자동화에서 켭니다. 영상의 그래픽 가속은 VideoToolbox를 씁니다.
+
+**Excel 폴더 허용 (한 번만)**: Excel을 처음 변환할 때 `Grant File Access` 창이 뜹니다. **Select…**를 누르고 `Cmd+Shift+G`로 `~/.filetool/office`를 입력한 뒤, 이 `office` 폴더를 허용하세요. 이 폴더에는 변환 중인 문서의 임시 복사본만 잠깐 들어갑니다. 창을 그대로 두면 10분 뒤 변환이 실패합니다. `FILETOOL_HOME`을 바꿨다면 그 아래의 `office` 폴더를 허용합니다.
+
+**PowerPoint 제한**: Mac의 PowerPoint는 매크로를 막는 설정이 되지 않아, 매크로가 없는 `.pptx`만 변환합니다. `.ppt`와 `.ppsx`는 `.pptx`로 저장한 뒤 변환하세요.
 
 ### Windows
 
@@ -108,7 +112,7 @@ PC마다 다른 값은 `%USERPROFILE%\.filetool\config.toml` 하나에 적습니
 - **한글 → PDF**: 기본은 모양 우선입니다. 긴 문서는 `--mode fast`가 훨씬 빠르지만 굵은 글씨가 얇아질 수 있습니다.
 - **글꼴**: 이 PC에 없는 글꼴은 비슷한 글꼴로 바꾸고 알려 줍니다. 인터넷에서 받아 오게 하려면 설정의 `webfonts = true`를 씁니다.
 - **PDF → 한글**: 배치가 원본과 똑같지는 않습니다. 이어서 고칠 문서라면 `--layout editable`이 낫습니다.
-- **오피스 → PDF**: 설치된 Microsoft Office를 뒤에서 실행합니다. 매크로는 막습니다. 암호가 걸린 문서는 다루지 않습니다.
+- **오피스 → PDF**: 설치된 Microsoft Office를 뒤에서 실행합니다. 매크로는 막습니다(Mac의 PowerPoint는 막을 수 없어 매크로 없는 `.pptx`만 받습니다). 암호가 걸린 문서는 다루지 않습니다.
 - **영상 빠른 자르기**: 다시 압축하지 않아 화질이 그대로지만 시작점이 조금 앞당겨질 수 있습니다.
 - **ZIP 암호**: 영문·숫자·기호만 됩니다. 한글 암호는 7Z를 쓰세요.
 - **이름 바꾸기**만 원본 파일의 이름을 직접 바꿉니다. `ft files undo-rename`으로 되돌립니다. 기록은 `~/.filetool`에 남습니다.

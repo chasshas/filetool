@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import uuid
+import zipfile
 from pathlib import Path
 
 from filetool.core import config
@@ -25,7 +26,7 @@ _STEPS = {
     ),
     "excel": (
         "workbooks",
-        'open inFile',
+        'set display alerts to false\n                open inFile',
         "save workbook as workbook docName filename outFile file format PDF file format",
     ),
     "powerpoint": (
@@ -35,6 +36,13 @@ _STEPS = {
     ),
 }
 
+_BLOCK = """\
+            set oldSecurity to automation security
+            -- 매크로를 막지 못하면 문서를 열지 않는다.
+            set automation security to msoAutomationSecurityForceDisable
+            if automation security is not msoAutomationSecurityForceDisable then error "매크로를 막을 수 없습니다."
+"""
+
 _SCRIPT = """\
 on run argv
     set inFile to POSIX file (item 1 of argv)
@@ -43,20 +51,16 @@ on run argv
     set wasRunning to application "{app}" is running
     tell application "{app}"
         with timeout of {timeout} seconds
-            set oldSecurity to automation security
-            -- 매크로를 막지 못하면 문서를 열지 않는다.
-            set automation security to msoAutomationSecurityForceDisable
-            if automation security is not msoAutomationSecurityForceDisable then error "매크로를 막을 수 없습니다."
-            try
+{block}            try
                 {open}
                 {save}
                 close {one} docName saving no
-                set automation security to oldSecurity
+{unblock}                {restore}
             on error errText number errNum
                 try
                     close {one} docName saving no
                 end try
-                set automation security to oldSecurity
+{unblock}                {restore}
                 if not wasRunning and (count of {many}) is 0 then quit
                 error errText number errNum
             end try
@@ -83,7 +87,11 @@ end run
 
 def script(kind: str) -> str:
     many, opening, saving = _STEPS[kind]
-    return _SCRIPT.format(app=_APPS[kind], many=many, one=many[:-1], open=opening, save=saving, timeout=_TIMEOUT)
+    restore = "set display alerts to true" if kind == "excel" else ""
+    block, unblock = _BLOCK, "                set automation security to oldSecurity\n"
+    if kind == "powerpoint":  # PowerPoint for Mac은 설정할 수 없다. 대신 _check_no_macros로 거른다.
+        block = unblock = ""
+    return _SCRIPT.format(block=block, unblock=unblock, restore=restore, app=_APPS[kind], many=many, one=many[:-1], open=opening, save=saving, timeout=_TIMEOUT)
 
 
 def _explain(app: str, stderr: str) -> str:
@@ -95,6 +103,17 @@ def _explain(app: str, stderr: str) -> str:
     return f"Office에서 변환하지 못했습니다: {text.rpartition('execution error: ')[2]}"
 
 
+def _check_no_macros(src: Path) -> None:
+    """매크로를 끌 수 없으므로 매크로가 없다고 확인되는 pptx만 연다."""
+    safe = src.suffix.lower() == ".pptx" and zipfile.is_zipfile(src)
+    if safe:
+        with zipfile.ZipFile(src) as z:
+            names = [n.lower() for n in z.namelist()]
+            safe = not any("vba" in n or "activex" in n for n in names)
+    if not safe:
+        raise FtError("Mac의 PowerPoint는 매크로를 막을 수 없어 매크로 없는 pptx만 변환합니다. pptx로 저장한 뒤 다시 시도해 주세요.")
+
+
 def _running(app: str) -> bool:
     done = run_tool(None, ["/usr/bin/osascript", "-e", f'application "{app}" is running'])
     return done.stdout.strip() == "true"
@@ -104,11 +123,15 @@ def convert(ctx: Context, src: Path, out: Path, kind: str) -> None:
     app = _APPS[kind]
     if not Path(f"/Applications/{app}.app").exists():
         raise FtError(f"{app}을(를) 실행할 수 없습니다. Microsoft Office가 설치되어 있어야 합니다.")
-    work = config.home() / "office" / uuid.uuid4().hex
-    work.mkdir(parents=True)
+    if kind == "powerpoint":
+        _check_no_macros(src)
+    # Excel은 저장할 때 폴더 접근 허용을 묻는다. 한 번 허용하면 되도록 늘 같은 폴더를 쓴다.
+    work = config.home() / "office"
+    work.mkdir(parents=True, exist_ok=True)
+    ext = src.suffix.lower()
+    staged = work / f"ft-{uuid.uuid4().hex[:8]}{ext}"  # 열려 있는 문서와 이름이 겹치지 않게
+    made = staged.with_suffix(".pdf")
     try:
-        ext = src.suffix.lower()
-        staged = work / f"ft-{work.name[:8]}{ext}"  # 열려 있는 문서와 이름이 겹치지 않게
         if ext == ".csv":
             from .files import _decode
 
@@ -116,7 +139,6 @@ def convert(ctx: Context, src: Path, out: Path, kind: str) -> None:
             staged.write_text(text.removeprefix("\ufeff"), encoding="utf-8-sig", newline="")
         else:
             shutil.copyfile(src, staged)
-        made = work / f"{staged.stem}.pdf"
         made.touch()
         was_running = _running(app)
         ctx.check()
@@ -133,4 +155,5 @@ def convert(ctx: Context, src: Path, out: Path, kind: str) -> None:
             raise FtError("Office에서 PDF를 만들지 못했습니다.")
         shutil.copyfile(made, out)
     finally:
-        shutil.rmtree(work, ignore_errors=True)
+        staged.unlink(missing_ok=True)
+        made.unlink(missing_ok=True)
