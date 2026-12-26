@@ -7,6 +7,7 @@ import math
 import os
 import re
 import shutil
+import sys
 import threading
 from pathlib import Path
 
@@ -332,8 +333,11 @@ def decrypt(ctx: Context, src: Path, password: str) -> None:
 
 
 def _font() -> pymupdf.Font:
-    malgun = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "malgun.ttf"
-    return pymupdf.Font(fontfile=str(malgun)) if malgun.is_file() else pymupdf.Font("cjk")
+    if sys.platform == "darwin":
+        found = Path("/System/Library/Fonts/AppleSDGothicNeo.ttc")
+    else:
+        found = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "malgun.ttf"
+    return pymupdf.Font(fontfile=str(found)) if found.is_file() else pymupdf.Font("cjk")
 
 
 def _text_page(doc: pymupdf.Document, font, text: str, size: float, color, opacity: float) -> None:

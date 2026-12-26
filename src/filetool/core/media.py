@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 
 from .context import Context
@@ -121,8 +122,16 @@ AUDIO_CODECS = {
 }
 
 
+@cache
+def _has_encoder(name: str) -> bool:
+    done = run_tool(None, [find_tool("ffmpeg"), "-v", "quiet", "-encoders"])
+    return f" {name} " in done.stdout
+
+
 def audio_args(ext: str, bitrate: int, source: dict | None = None) -> list:
     codec, lossy = AUDIO_CODECS[ext]
+    if ext == "ogg" and not _has_encoder("libvorbis"):
+        codec = ["-c:a", "libopus", "-ar", "48000"]  # Homebrew FFmpeg에는 libvorbis가 없다
     args = [*codec]
     if lossy:
         args += ["-b:a", f"{bitrate}k"]
@@ -130,7 +139,7 @@ def audio_args(ext: str, bitrate: int, source: dict | None = None) -> list:
         args = ["-c:a", "pcm_s24le"]
     if ext == "opus":
         args += ["-ar", "48000"]
-    elif ext in ("mp3", "m4a", "aac", "ogg", "wma") and int((source or {}).get("sample_rate") or 0) > 48000:
+    elif ext in ("mp3", "m4a", "aac", "ogg", "wma") and "-ar" not in args and int((source or {}).get("sample_rate") or 0) > 48000:
         args += ["-ar", "48000"]
     return args
 

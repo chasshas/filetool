@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 from functools import cache
 from pathlib import Path
 
@@ -46,6 +47,9 @@ def _font_env() -> dict[str, str]:
     # 한컴오피스 글꼴은 Windows에 설치되지 않고 한컴 폴더에만 있어서 따로 알려 준다.
     hnc = Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")) / "Hnc"
     found = [*settings.font_folders, *hnc.glob("*/HOffice*/Shared/TTF/*")]
+    mac = Path("/Applications/Hancom Office HWP.app/Contents/Resources/Hnc/Shared/TTF")
+    if sys.platform == "darwin":
+        found += mac.glob("*")
     folders = [str(p) for p in found if p.is_dir()]
     if folders and "RHWP_FONT_PATH" not in os.environ:
         env["RHWP_FONT_PATH"] = os.pathsep.join(folders)

@@ -108,7 +108,7 @@ def test_snapshot_at_the_very_end(media, tmp_path, go, fail):
 
 def test_audio(media, tmp_path, go):
     tone, wav = media["tone"], media["wav24"]
-    assert probe(go("audio.convert", tone, tmp_path / "a.ogg").outputs[0]).audio["codec_name"] == "vorbis"
+    assert probe(go("audio.convert", tone, tmp_path / "a.ogg").outputs[0]).audio["codec_name"] in ("vorbis", "opus")  # FFmpeg에 libvorbis가 없으면 Opus
     cut = probe(go("audio.cut", wav, tmp_path / "b.wav", start=0.5, end=1.5).outputs[0])
     assert cut.audio["codec_name"] == "pcm_s24le" and cut.duration == pytest.approx(1, abs=0.02)  # 24비트 유지
     assert probe(go("audio.concat", [tone, wav], tmp_path / "c.mp3").outputs[0]).duration == pytest.approx(6, abs=0.15)

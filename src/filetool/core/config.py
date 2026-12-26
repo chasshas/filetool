@@ -16,7 +16,7 @@ TOOLS = ("ffmpeg", "ffprobe", "rhwp", "7z")
 
 TEMPLATE = """\
 # 파일툴 설정. 필요한 줄만 맨 앞의 '#'을 지우고 고치세요. 비워 두면 자동으로 정합니다.
-# 경로는 작은따옴표로 감싸면 '\\'를 그대로 쓸 수 있습니다.
+# 경로는 작은따옴표로 감싸서 적으세요.
 
 # AI 연결(MCP)에서 읽고 쓸 수 있는 폴더. ft mcp에 --allow를 주면 그쪽이 우선합니다.
 # allow = ['~/Documents', '~/Downloads']
@@ -25,15 +25,24 @@ TEMPLATE = """\
 # webfonts = false
 
 # 한글 문서에 쓸 글꼴이 더 있는 폴더. 한컴오피스 글꼴은 알아서 찾습니다.
-# font_folders = ['D:\\글꼴']
+# font_folders = ['~/글꼴']
 
 # 프로그램 위치. 자동으로 못 찾을 때만 적으세요.
 [tools]
+{examples}"""
+
+_EXAMPLES = """\
 # ffmpeg = 'C:\\ffmpeg\\bin\\ffmpeg.exe'
 # ffprobe = 'C:\\ffmpeg\\bin\\ffprobe.exe'
 # rhwp = 'C:\\rhwp\\rhwp.exe'
 # 7z = 'C:\\Program Files\\7-Zip\\7z.exe'
+""" if os.name == "nt" else """\
+# ffmpeg = '/opt/homebrew/bin/ffmpeg'
+# ffprobe = '/opt/homebrew/bin/ffprobe'
+# rhwp = '~/rhwp/rhwp'
+# 7z = '/opt/homebrew/bin/7zz'
 """
+TEMPLATE = TEMPLATE.replace("{examples}", _EXAMPLES)
 
 
 @dataclass

@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import ctypes
+import errno
 import os
 import shutil
+import sys
 import threading
 import uuid
 from collections.abc import Callable
@@ -20,6 +23,23 @@ def same_file(a: Path, b: Path) -> bool:
         return a.exists() and b.exists() and os.path.samefile(a, b)
     except OSError:
         return False
+
+
+def rename_exclusive(src: Path, dst: Path) -> None:
+    """이름을 바꾸되 대상이 있으면 FileExistsError. POSIX의 rename은 말없이 덮어쓴다."""
+    if sys.platform == "win32":
+        return os.rename(src, dst)
+    if sys.platform == "darwin":
+        libc = ctypes.CDLL(None, use_errno=True)
+        if not libc.renamex_np(os.fsencode(src), os.fsencode(dst), 0x4):  # RENAME_EXCL
+            return
+        code = ctypes.get_errno()
+        if code not in (errno.ENOTSUP, errno.EINVAL):
+            raise OSError(code, os.strerror(code), str(src), None, str(dst))
+    # 지원하지 않는 디스크(exFAT, 네트워크)는 확인하고 바꾼다. 대소문자만 바꾸는 경우는 허용한다.
+    if os.path.lexists(dst) and not os.path.samefile(src, dst):
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(dst))
+    os.rename(src, dst)
 
 
 def unique_path(path: Path, taken: set[Path] = frozenset()) -> Path:
@@ -152,7 +172,7 @@ class Context:
         while True:
             final = target if exact else unique_path(target)
             try:
-                os.rename(staged, final)  # Windows에서는 대상이 있으면 실패한다
+                rename_exclusive(staged, final)
                 return final
             except FileExistsError:
                 if exact:

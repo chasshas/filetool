@@ -10,6 +10,7 @@ import os
 import secrets
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 from collections import OrderedDict
@@ -145,7 +146,10 @@ class App:
 
     def open(self, body: dict) -> dict:
         path = self.allowed(body["path"])
-        if body.get("reveal") or ext_of(path) not in _OPENABLE:
+        reveal = bool(body.get("reveal")) or ext_of(path) not in _OPENABLE
+        if sys.platform == "darwin":
+            subprocess.Popen(["/usr/bin/open", *(["-R"] if reveal else []), str(path)])
+        elif reveal:
             subprocess.Popen(f'explorer.exe /select,"{path}"')
         else:
             os.startfile(path)

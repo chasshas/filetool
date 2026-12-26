@@ -22,6 +22,11 @@ _HINTS = {
     "ffprobe": "winget install Gyan.FFmpeg",
     "rhwp": "프로젝트 폴더의 setup.ps1 실행",
     "7z": "winget install 7zip.7zip",
+} if os.name == "nt" else {
+    "ffmpeg": "brew install ffmpeg",
+    "ffprobe": "brew install ffmpeg",
+    "rhwp": "프로젝트 폴더의 setup.sh 실행",
+    "7z": "brew install sevenzip",
 }
 
 
@@ -37,12 +42,17 @@ def find_tool(name: str) -> Path:
         override,
         ROOT / "engines" / "rhwp" / exe if name == "rhwp" else None,
         shutil.which(name),
+        shutil.which("7zz") if name == "7z" else None,  # Homebrew의 7-Zip 이름
         Path(os.environ.get("ProgramFiles", "")) / "7-Zip" / exe if name == "7z" else None,
     ]
     if name.startswith("ff"):
         # winget으로 막 설치하면 이미 떠 있는 프로그램의 PATH에는 아직 없다.
         packages = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Packages"
         candidates += sorted(packages.glob(f"Gyan.FFmpeg*/*/bin/{exe}"), reverse=True)
+    if sys.platform == "darwin":
+        # 앱에서 띄우면 PATH에 Homebrew 폴더가 없다.
+        names = ("7zz", "7z") if name == "7z" else (name,)
+        candidates += [Path(folder) / n for folder in ("/opt/homebrew/bin", "/usr/local/bin") for n in names]
     for candidate in candidates:
         if candidate and Path(candidate).is_file():
             return Path(candidate)

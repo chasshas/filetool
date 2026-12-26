@@ -502,9 +502,10 @@ def watermark(ctx, src: Path, text, image, position: str, opacity: int, scale: i
 
 def _text_stamp(text: str, width: int, color: tuple[int, int, int]) -> Image.Image:
     def font(size: float):
-        for name in ("malgunbd.ttf", "malgun.ttf"):
+        # ttc 안의 6번이 굵은 글씨다.
+        for name, index in (("malgunbd.ttf", 0), ("malgun.ttf", 0), ("/System/Library/Fonts/AppleSDGothicNeo.ttc", 6)):
             try:
-                return ImageFont.truetype(name, size)
+                return ImageFont.truetype(name, size, index=index)
             except OSError:
                 continue
         return ImageFont.load_default(size)

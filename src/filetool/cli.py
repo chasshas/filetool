@@ -271,7 +271,7 @@ def mcp(allow, allow_all: bool) -> None:
     if not roots and not allow_all:
         raise FtError(
             "AI가 접근할 폴더를 --allow나 설정 파일(ft config init)로 정해 주세요. "
-            "예: ft mcp --allow C:\\Users\\나\\Documents"
+            "예: ft mcp --allow " + ("C:\\Users\\나\\Documents" if sys.platform == "win32" else "~/Documents")
         )
     serve(roots)
 
